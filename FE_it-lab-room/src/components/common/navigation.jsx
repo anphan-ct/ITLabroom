@@ -9,7 +9,6 @@ import {
   ListTree,
   Monitor,
   PackagePlus,
-  Presentation,
   QrCode,
   RotateCcw,
   UserRound,

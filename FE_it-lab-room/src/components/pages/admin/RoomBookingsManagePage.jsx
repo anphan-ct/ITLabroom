@@ -11,6 +11,7 @@ import {
 
 const statusOptions = [
   { value: "pending", label: "Chờ duyệt" },
+  { value: "urgent_pending", label: "Mượn gấp - chờ duyệt" },
   { value: "approved", label: "Đã duyệt" },
   { value: "rejected", label: "Từ chối" },
 ];
@@ -100,7 +101,7 @@ export function RoomBookingsManageContent() {
               {
                 key: "actions",
                 title: "Thao tác",
-                render: (_, booking) => booking.approval_status === "pending" ? (
+                render: (_, booking) => ["pending", "urgent_pending"].includes(booking.approval_status) ? (
                   <div className="flex gap-2">
                     <button type="button" disabled={processingId === booking.id} onClick={() => updateStatus(booking, "approved")} className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-3 py-1 text-emerald-700 disabled:opacity-50">
                       <CheckCircle2 size={15} /> Duyệt

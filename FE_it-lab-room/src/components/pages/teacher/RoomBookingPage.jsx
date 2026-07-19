@@ -25,6 +25,7 @@ const statusStyles = {
 
 const requestStatusStyles = {
   pending: "border-amber-200 bg-amber-50 text-amber-700",
+  urgent_pending: "border-blue-200 bg-blue-50 text-blue-700",
   approved: "border-emerald-200 bg-emerald-50 text-emerald-700",
   rejected: "border-rose-200 bg-rose-50 text-rose-700",
   cancelled: "border-slate-200 bg-slate-100 text-slate-600",
@@ -32,6 +33,7 @@ const requestStatusStyles = {
 
 const requestStatusLabels = {
   pending: "Chờ duyệt",
+  urgent_pending: "Mượn gấp - chờ duyệt",
   approved: "Đã duyệt",
   rejected: "Từ chối",
   cancelled: "Đã hủy",
@@ -82,6 +84,7 @@ export default function RoomBookingPage() {
   }, [lessonEnd, lessonStart]);
 
   const isTodayBooking = bookingDate === getTodayInputValue();
+  const isQuickView = activeView === "quick";
 
   const roomStatuses = useMemo(() => {
     return rooms.map((room) => {
@@ -146,6 +149,12 @@ export default function RoomBookingPage() {
     return () => clearTimeout(timeout);
   }, [loadInitialData]);
 
+  useEffect(() => {
+    if (isQuickView) {
+      setBookingDate(getTodayInputValue());
+    }
+  }, [isQuickView]);
+
   const handleTimeChange = (setter) => (event) => {
     setter(event.target.value);
   };
@@ -165,7 +174,7 @@ export default function RoomBookingPage() {
     }
 
     setSelectedRoom(room);
-    setBookingMode(mode);
+    setBookingMode(isQuickView ? "quick" : mode);
     setPurpose("");
     setModalError("");
   };
@@ -210,7 +219,7 @@ export default function RoomBookingPage() {
       setPurpose("");
       setSuccessMessage(
         bookingMode === "quick"
-          ? "Mượn phòng nhanh thành công. Phòng đã được giữ lịch ngay."
+          ? "Mượn phòng gấp thành công. Phòng đã được giữ lịch ngay, admin sẽ duyệt sau."
           : "Yêu cầu đặt phòng đã được gửi. Hãy chờ admin duyệt."
       );
       await loadInitialData();
@@ -228,7 +237,7 @@ export default function RoomBookingPage() {
   const handleCancelBooking = async (request) => {
     const status = request.approval_status || request.trang_thai_duyet;
 
-    if (status !== "pending") {
+    if (!["pending", "urgent_pending"].includes(status)) {
       return;
     }
 
@@ -271,6 +280,19 @@ export default function RoomBookingPage() {
           >
             <CalendarCheck size={16} />
             Đăng ký phòng
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveView("quick")}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold ${
+              activeView === "quick"
+                ? "bg-blue-600 text-white"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <Zap size={16} />
+            Mượn gấp
           </button>
 
           <button
@@ -405,13 +427,18 @@ export default function RoomBookingPage() {
               <div className="grid gap-4 md:grid-cols-4">
                 <label className="space-y-2">
                   <span className="text-sm font-semibold text-slate-700">
-                    Ngày đặt
+                    Ngày mượn
                   </span>
                   <input
                     type="date"
                     value={bookingDate}
-                    onChange={handleTimeChange(setBookingDate)}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 outline-none"
+                    onChange={isQuickView ? undefined : handleTimeChange(setBookingDate)}
+                    disabled={isQuickView}
+                    className={`w-full rounded-lg border border-slate-200 px-4 py-3 outline-none ${
+                      isQuickView
+                        ? "cursor-not-allowed bg-slate-100 text-slate-500"
+                        : "bg-white"
+                    }`}
                   />
                 </label>
 
@@ -520,8 +547,8 @@ export default function RoomBookingPage() {
                     ) : (
                       roomStatuses.map((room) => {
                         const isAvailable = room.status === "Trống";
-                        const canQuickBorrow =
-                          isAvailable && !invalidLessonRange && isTodayBooking;
+                        const canRegister = isAvailable && !invalidLessonRange;
+                        const canQuickBorrow = canRegister && isTodayBooking;
 
                         return (
                           <tr
@@ -565,38 +592,38 @@ export default function RoomBookingPage() {
 
                             <td className="whitespace-nowrap px-4 py-3 text-right">
                               <div className="flex justify-end gap-2">
-                                <button
-                                  type="button"
-                                  disabled={!isAvailable || invalidLessonRange}
-                                  onClick={() => handleRegisterRoom(room)}
-                                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
-                                    isAvailable && !invalidLessonRange
-                                      ? "bg-blue-600 text-white hover:bg-blue-700"
-                                      : "cursor-not-allowed bg-slate-100 text-slate-400"
-                                  }`}
-                                >
-                                  <CalendarCheck size={16} />
-                                  Đăng ký
-                                </button>
+                                {!isQuickView ? (
+                                  <button
+                                    type="button"
+                                    disabled={!canRegister}
+                                    onClick={() => handleRegisterRoom(room)}
+                                    className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
+                                      canRegister
+                                        ? "bg-blue-600 text-white hover:bg-blue-700"
+                                        : "cursor-not-allowed bg-slate-100 text-slate-400"
+                                    }`}
+                                  >
+                                    <CalendarCheck size={16} />
+                                    Đăng ký
+                                  </button>
+                                ) : null}
 
-                                <button
-                                  type="button"
-                                  disabled={!canQuickBorrow}
-                                  onClick={() => handleRegisterRoom(room, "quick")}
-                                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
-                                    canQuickBorrow
-                                      ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                                      : "cursor-not-allowed bg-slate-100 text-slate-400"
-                                  }`}
-                                  title={
-                                    isTodayBooking
-                                      ? "Mượn nhanh"
-                                      : "Mượn nhanh chỉ áp dụng cho ngày hiện tại"
-                                  }
-                                >
-                                  <Zap size={16} />
-                                  Mượn nhanh
-                                </button>
+                                {isQuickView ? (
+                                  <button
+                                    type="button"
+                                    disabled={!canQuickBorrow}
+                                    onClick={() => handleRegisterRoom(room, "quick")}
+                                    className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
+                                      canQuickBorrow
+                                        ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                                        : "cursor-not-allowed bg-slate-100 text-slate-400"
+                                    }`}
+                                    title="Mượn gấp"
+                                  >
+                                    <Zap size={16} />
+                                    Mượn gấp
+                                  </button>
+                                ) : null}
                               </div>
                             </td>
                           </tr>
@@ -615,7 +642,7 @@ export default function RoomBookingPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 px-4 py-6">
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl">
             <h2 className="text-xl font-bold text-[#193D87]">
-              {bookingMode === "quick" ? "Mượn nhanh" : "Đăng ký"}{" "}
+              {bookingMode === "quick" ? "Mượn gấp" : "Đăng ký"}{" "}
               {selectedRoom.code || selectedRoom.ma_phong}
             </h2>
 
@@ -665,7 +692,7 @@ export default function RoomBookingPage() {
                 {isSubmitting
                   ? "Đang gửi..."
                   : bookingMode === "quick"
-                  ? "Xác nhận mượn nhanh"
+                  ? "Xác nhận mượn gấp"
                   : "Xác nhận"}
               </button>
             </div>

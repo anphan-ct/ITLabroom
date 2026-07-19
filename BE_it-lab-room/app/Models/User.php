@@ -42,4 +42,5 @@ class User extends Authenticatable
     public function teacher(): HasOne { return $this->hasOne(Teacher::class, 'ma_nguoi_dung'); }
     public function student(): HasOne { return $this->hasOne(Student::class, 'ma_nguoi_dung'); }
     public function incidentReports(): HasMany { return $this->hasMany(IncidentReport::class, 'ma_nguoi_bao_cao'); }
+    public function appNotifications(): HasMany { return $this->hasMany(Notification::class, 'ma_nguoi_dung'); }
 }

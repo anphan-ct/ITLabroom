@@ -7,8 +7,13 @@ import {
   Wrench,
   UserRound,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { getAuthSession } from "../../services/auth.service.jsx";
+import {
+  getNotificationsFromApi,
+  markNotificationAsReadFromApi,
+} from "../../services/notification.service.jsx";
 
 const notificationTypes = {
   incident: {
@@ -29,48 +34,14 @@ const notificationTypes = {
   },
 };
 
-const defaultNotifications = [
-  {
-    id: 1,
-    type: "incident",
-    title: "Báo cáo sự cố mới",
-    description: "Giảng viên vừa gửi báo cáo lỗi máy tại phòng F7.1.",
-    time: "5 phút",
-    unread: true,
-  },
-  {
-    id: 2,
-    type: "booking",
-    title: "Mượn phòng nhanh",
-    description: "Phòng F7.2 đã được mượn nhanh cho tiết 1 - 3 hôm nay.",
-    time: "20 phút",
-    unread: true,
-  },
-  {
-    id: 3,
-    type: "maintenance",
-    title: "Phiếu bảo trì đang xử lý",
-    description: "Máy PC-11-002 được chuyển sang trạng thái bảo trì.",
-    time: "1 giờ",
-    unread: false,
-  },
-  {
-    id: 4,
-    type: "success",
-    title: "Đăng ký phòng đã duyệt",
-    description: "Yêu cầu sử dụng phòng F7.1 đã được xác nhận.",
-    time: "Hôm qua",
-    unread: false,
-  },
-];
-
-function NotificationItem({ notification }) {
+function NotificationItem({ notification, onClick }) {
   const config = notificationTypes[notification.type] || notificationTypes.success;
   const Icon = config.icon;
 
   return (
     <button
       type="button"
+      onClick={() => onClick(notification)}
       className="grid w-full grid-cols-[44px_minmax(0,1fr)_12px] gap-3 rounded-lg px-3 py-3 text-left transition hover:bg-slate-100"
     >
       <span className={`flex h-11 w-11 items-center justify-center rounded-full ${config.className}`}>
@@ -109,13 +80,67 @@ export default function Header({
   const [accountOpen, setAccountOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notificationTab, setNotificationTab] = useState("all");
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationError, setNotificationError] = useState("");
   const accountRef = useRef(null);
   const notificationRef = useRef(null);
 
-  const unreadCount = defaultNotifications.filter((item) => item.unread).length;
   const visibleNotifications = notificationTab === "unread"
-    ? defaultNotifications.filter((item) => item.unread)
-    : defaultNotifications;
+    ? notifications.filter((item) => item.unread)
+    : notifications;
+  const hasSession = Boolean(getAuthSession()?.accessToken);
+
+  const loadNotifications = useCallback(async () => {
+    if (!hasSession) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+
+    try {
+      const response = await getNotificationsFromApi();
+
+      setNotifications(response.data?.items || []);
+      setUnreadCount(response.data?.unread_count || 0);
+      setNotificationError("");
+    } catch (error) {
+      setNotificationError(
+        error?.payload?.message ||
+          error?.message ||
+          "Không thể tải thông báo."
+      );
+    }
+  }, [hasSession]);
+
+  const handleNotificationClick = async (notification) => {
+    if (!notification.unread) {
+      return;
+    }
+
+    setNotifications((currentNotifications) =>
+      currentNotifications.map((item) =>
+        item.id === notification.id ? { ...item, unread: false } : item
+      )
+    );
+    setUnreadCount((currentCount) => Math.max(0, currentCount - 1));
+
+    try {
+      await markNotificationAsReadFromApi(notification.id);
+    } catch (error) {
+      setNotifications((currentNotifications) =>
+        currentNotifications.map((item) =>
+          item.id === notification.id ? { ...item, unread: true } : item
+        )
+      );
+      setUnreadCount((currentCount) => currentCount + 1);
+      setNotificationError(
+        error?.payload?.message ||
+          error?.message ||
+          "Không thể đánh dấu thông báo đã đọc."
+      );
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -137,6 +162,10 @@ export default function Header({
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications]);
 
   const handleLogout = () => {
     setAccountOpen(false);
@@ -183,7 +212,10 @@ export default function Header({
             <div ref={notificationRef} className="relative">
               <button
                 type="button"
-                onClick={() => setNotificationOpen((open) => !open)}
+                onClick={() => {
+                  setNotificationOpen((open) => !open);
+                  loadNotifications();
+                }}
                 className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
                 aria-label="Mở thông báo"
                 aria-expanded={notificationOpen}
@@ -225,17 +257,7 @@ export default function Header({
                       >
                         Tất cả
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setNotificationTab("unread")}
-                        className={`rounded-full px-4 py-2 text-sm font-bold ${
-                          notificationTab === "unread"
-                            ? "bg-blue-100 text-[#193D87]"
-                            : "text-slate-600 hover:bg-slate-100"
-                        }`}
-                      >
-                        Chưa đọc
-                      </button>
+                
                     </div>
                   </div>
 
@@ -255,11 +277,16 @@ export default function Header({
                         <NotificationItem
                           key={notification.id}
                           notification={notification}
+                          onClick={handleNotificationClick}
                         />
                       ))
+                    ) : notificationError ? (
+                      <div className="px-4 py-10 text-center text-sm font-semibold text-rose-500">
+                        {notificationError}
+                      </div>
                     ) : (
                       <div className="px-4 py-10 text-center text-sm font-semibold text-slate-500">
-                        Không có thông báo chưa đọc.
+                        Chưa có thông báo.
                       </div>
                     )}
                   </div>

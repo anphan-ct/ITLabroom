@@ -13,6 +13,7 @@ use App\Http\Controllers\admin\DepartmentController;
 use App\Http\Controllers\admin\IncidentReportController as AdminIncidentReportController;
 use App\Http\Controllers\admin\LoanRequestController as AdminLoanRequestController;
 use App\Http\Controllers\admin\MaintenanceTicketController as AdminMaintenanceTicketController;
+use App\Http\Controllers\admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\admin\RepairLogController as AdminRepairLogController;
 use App\Http\Controllers\admin\ReturnRequestController as AdminReturnRequestController;
 use App\Http\Controllers\admin\RoomBookingController as AdminRoomBookingController;
@@ -51,6 +52,12 @@ Route::prefix('auth')->group(function () {
 // API tra cứu thông tin máy tính sau khi app mobile quét mã QR.
 Route::get('/scan/{qrCode}', [ComputerController::class, 'showByQrCode']);
 Route::middleware('auth:sanctum')->get('/computers/qr/{qrCode}', [ComputerController::class, 'showByQrCode']);
+
+// API thông báo dùng chung cho các tài khoản đã đăng nhập.
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/notifications', [AdminNotificationController::class, 'index']);
+    Route::patch('/notifications/{notification}/read', [AdminNotificationController::class, 'markAsRead']);
+});
 
 // Lịch giảng dạy và lịch học được lọc theo tài khoản đăng nhập dành cho giảng viên.
 Route::middleware(['auth:sanctum', 'abilities:teacher'])->group(function () {

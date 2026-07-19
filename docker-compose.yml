@@ -26,16 +26,10 @@ services:
       DB_DATABASE: qlpm
       DB_USERNAME: phuc
       DB_PASSWORD: hoangphuc@2026
-      REDIS_CLIENT: phpredis
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      CACHE_STORE: redis
+      CACHE_STORE: file
       QUEUE_CONNECTION: database
       SESSION_DRIVER: database
       COMPOSER_CACHE_DIR: /tmp/composer-cache
-    depends_on:
-      redis:
-        condition: service_healthy
     networks:
       - it_lab_room_network
 
@@ -120,24 +114,6 @@ services:
     networks:
       - it_lab_room_network
 
-  # Redis cache/queue
-  redis:
-    image: redis:7-alpine
-    container_name: it_lab_room_redis
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
-    command: redis-server --appendonly yes
-    volumes:
-      - it_lab_room_redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks:
-      - it_lab_room_network
-
 networks:
   it_lab_room_network:
     name: it_lab_room_network
@@ -146,8 +122,6 @@ networks:
 volumes:
   it_lab_room_mysql_data:
     name: it_lab_room_mysql_data
-  it_lab_room_redis_data:
-    name: it_lab_room_redis_data
   it_lab_room_composer_cache:
     name: it_lab_room_composer_cache
   it_lab_room_frontend_node_modules:

@@ -8,8 +8,11 @@ use App\Http\Resources\RoomBookingResource;
 use App\Http\Resources\RoomResource;
 use App\Http\Resources\WeekResource;
 use App\Models\ComputerLabSchedule;
+use App\Models\Notification;
+use App\Models\Role;
 use App\Models\Room;
 use App\Models\RoomBooking;
+use App\Models\User;
 use App\Models\Week;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -58,7 +61,7 @@ class RoomBookingController extends Controller
 
             $bookingRoomIds = RoomBooking::query()
                 ->whereDate('ngay_dat', $data['date'])
-                ->where('trang_thai_duyet', 'approved')
+                ->whereIn('trang_thai_duyet', ['approved', 'urgent_pending'])
                 ->where('tiet_bat_dau', '<=', $data['lesson_end'])
                 ->where('tiet_ket_thuc', '>=', $data['lesson_start'])
                 ->pluck('ma_phong');
@@ -132,7 +135,7 @@ class RoomBookingController extends Controller
             ], 422);
         }
 
-        return $this->createBooking($request, 'approved', 'Mượn phòng nhanh thành công');
+        return $this->createBooking($request, 'urgent_pending', 'Mượn phòng gấp thành công. Admin sẽ kiểm tra và duyệt sau.');
     }
 
     private function createBooking(TeacherRoomBookingRequest $request, string $approvalStatus, string $successMessage)
@@ -181,6 +184,7 @@ class RoomBookingController extends Controller
             }
 
             $result->load($this->relations());
+            $this->notifyAdminsAboutBooking($result, $teacher->user?->ho_ten, $approvalStatus);
 
             return response()->json([
                 'status' => true,
@@ -237,7 +241,7 @@ class RoomBookingController extends Controller
         $bookingConflict = RoomBooking::query()
             ->where('ma_phong', $data['ma_phong'])
             ->whereDate('ngay_dat', $data['ngay_dat'])
-            ->where('trang_thai_duyet', 'approved')
+            ->whereIn('trang_thai_duyet', ['approved', 'urgent_pending'])
             ->where('tiet_bat_dau', '<=', $data['so_tiet_ket_thuc'])
             ->where('tiet_ket_thuc', '>=', $data['so_tiet_bat_dau'])
             ->exists();
@@ -251,10 +255,50 @@ class RoomBookingController extends Controller
             ->exists();
     }
 
+    private function notifyAdminsAboutBooking(RoomBooking $booking, ?string $teacherName, string $approvalStatus): void
+    {
+        $adminRoleId = Role::query()
+            ->where('ten_vai_tro', 'admin')
+            ->value('id');
+
+        if (! $adminRoleId) {
+            return;
+        }
+
+        $adminIds = User::query()
+            ->where('ma_vai_tro', $adminRoleId)
+            ->pluck('id');
+
+        if ($adminIds->isEmpty()) {
+            return;
+        }
+
+        $roomCode = $booking->room?->ma_phong ?? 'không xác định';
+        $lessonRange = "tiết {$booking->tiet_bat_dau} - {$booking->tiet_ket_thuc}";
+        $teacherDisplayName = $teacherName ?: 'Giảng viên';
+        $isQuickBooking = $approvalStatus === 'urgent_pending';
+
+        $notifications = $adminIds->map(fn ($adminId) => [
+            'ma_nguoi_dung' => $adminId,
+            'tieu_de' => $isQuickBooking ? 'Mượn phòng máy gấp' : 'Yêu cầu đăng ký phòng mới',
+            'noi_dung' => $isQuickBooking
+                ? "{$teacherDisplayName} đã mượn gấp phòng {$roomCode} cho {$lessonRange}. Vui lòng kiểm tra và duyệt sau."
+                : "{$teacherDisplayName} vừa gửi yêu cầu sử dụng phòng {$roomCode} cho {$lessonRange}.",
+            'loai_thong_bao' => 'booking',
+            'da_doc' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ])->all();
+
+        // Ghi thông báo cho từng admin để dropdown thông báo lấy theo tài khoản đăng nhập.
+        Notification::query()->insert($notifications);
+    }
+
     private function relations(): array
     {
         return [
             'room:id,ma_phong,ten_phong',
+            'teacher.user:id,ho_ten',
         ];
     }
 

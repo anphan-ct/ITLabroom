@@ -18,7 +18,7 @@ class TeacherRoomBookingRequest extends FormRequest
         // Nếu request dùng cho danh sách, chỉ validate query params.
         if ($this->isMethod('GET')) {
             return [
-                'status' => ['nullable', 'string', 'in:pending,approved,rejected'],
+                'status' => ['nullable', 'string', 'in:pending,urgent_pending,approved,rejected'],
             ];
         }
 

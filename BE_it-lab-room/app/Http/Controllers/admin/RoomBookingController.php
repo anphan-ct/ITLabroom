@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AdminRoomBookingRequest;
 use App\Http\Resources\RoomBookingResource;
 use App\Models\ComputerLabSchedule;
+use App\Models\Notification;
 use App\Models\Room;
 use App\Models\RoomBooking;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,7 @@ class RoomBookingController extends Controller
                         ->orWhereHas('teacher.user', fn ($userQuery) => $userQuery
                             ->where('ho_ten', 'like', "%{$keyword}%"));
                 }))
-                ->orderByRaw("CASE WHEN trang_thai_duyet = 'pending' THEN 0 ELSE 1 END")
+                ->orderByRaw("CASE WHEN trang_thai_duyet IN ('pending', 'urgent_pending') THEN 0 ELSE 1 END")
                 ->orderByDesc('created_at')
                 ->paginate($data['per_page'] ?? 20);
 
@@ -66,7 +67,7 @@ class RoomBookingController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                if ($booking->trang_thai_duyet !== 'pending') {
+                if (! in_array($booking->trang_thai_duyet, ['pending', 'urgent_pending'], true)) {
                     return 'Yêu cầu này đã được xử lý trước đó.';
                 }
 
@@ -99,6 +100,19 @@ class RoomBookingController extends Controller
                     return 'Phòng đã phát sinh lịch sử dụng trùng thời gian.';
                 }
 
+                $hasBookingConflict = RoomBooking::query()
+                    ->whereKeyNot($booking->id)
+                    ->where('ma_phong', $booking->ma_phong)
+                    ->whereDate('ngay_dat', $booking->ngay_dat)
+                    ->whereIn('trang_thai_duyet', ['approved', 'urgent_pending'])
+                    ->where('tiet_bat_dau', '<=', $booking->tiet_ket_thuc)
+                    ->where('tiet_ket_thuc', '>=', $booking->tiet_bat_dau)
+                    ->exists();
+
+                if ($hasBookingConflict) {
+                    return 'Phòng đã có lịch mượn gấp hoặc lịch được duyệt trùng thời gian.';
+                }
+
                 $booking->update([
                     'trang_thai_duyet' => 'approved',
                 ]);
@@ -116,6 +130,7 @@ class RoomBookingController extends Controller
             }
 
             $result->load($this->relations());
+            $this->notifyTeacherAboutApproval($result, $data['approval_status']);
 
             return response()->json([
                 'status' => true,
@@ -137,6 +152,28 @@ class RoomBookingController extends Controller
             'teacher.user:id,ho_ten',
             'room:id,ma_phong,ten_phong',
         ];
+    }
+
+    private function notifyTeacherAboutApproval(RoomBooking $booking, string $approvalStatus): void
+    {
+        $teacherUserId = $booking->teacher?->ma_nguoi_dung;
+
+        if (! $teacherUserId || $approvalStatus !== 'approved') {
+            return;
+        }
+
+        $roomCode = $booking->room?->ma_phong ?? 'không xác định';
+        $date = $booking->ngay_dat?->format('d/m/Y') ?? '';
+        $lessonRange = "tiết {$booking->tiet_bat_dau} - {$booking->tiet_ket_thuc}";
+
+        // Gửi thông báo cho giảng viên sau khi admin xác nhận yêu cầu đặt phòng.
+        Notification::query()->create([
+            'ma_nguoi_dung' => $teacherUserId,
+            'tieu_de' => 'Đăng ký phòng đã được duyệt',
+            'noi_dung' => "Yêu cầu sử dụng phòng {$roomCode} ngày {$date}, {$lessonRange} đã được admin duyệt.",
+            'loai_thong_bao' => 'success',
+            'da_doc' => false,
+        ]);
     }
 
     private function serverErrorResponse()

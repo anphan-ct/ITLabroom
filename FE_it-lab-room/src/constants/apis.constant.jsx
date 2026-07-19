@@ -102,6 +102,10 @@ export const CONST_APIS = {
     INDEX: "/api/admin/room-bookings",
     UPDATE: (id) => `/api/admin/room-bookings/${id}`,
   },
+  NOTIFICATIONS: {
+    INDEX: "/api/notifications",
+    MARK_AS_READ: (id) => `/api/notifications/${id}/read`,
+  },
   STUDENT_SCHEDULES: {
     INDEX: "/api/student/computer-lab-schedules",
   },

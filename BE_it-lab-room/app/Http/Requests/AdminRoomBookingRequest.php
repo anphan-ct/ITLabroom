@@ -18,7 +18,7 @@ class AdminRoomBookingRequest extends FormRequest
     {
         if ($this->isMethod('GET')) {
             return [
-                'status' => ['nullable', 'string', Rule::in(['pending', 'approved', 'rejected'])],
+                'status' => ['nullable', 'string', Rule::in(['pending', 'urgent_pending', 'approved', 'rejected'])],
                 'keyword' => ['nullable', 'string', 'max:255'],
                 'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
             ];
