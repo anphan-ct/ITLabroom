@@ -366,7 +366,8 @@ export default function LoanRequestsTab() {
         setRooms(roomRes.data || []);
       }
       if (deptRes.status) {
-        setDepartments(deptRes.data || []);
+        // Ẩn CNTT khỏi dropdown phiếu mượn
+        setDepartments((deptRes.data || []).filter((dep) => dep.department_code !== "CNTT"));
       }
     } catch (error) {
       setPageError("Lỗi khi tải dữ liệu.");

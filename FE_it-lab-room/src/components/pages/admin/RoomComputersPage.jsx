@@ -10,6 +10,7 @@ const statusLabels = {
   active: "Hoạt động",
   broken: "Hỏng",
   maintenance: "Bảo trì",
+  borrowed: "Đang mượn",
 };
 
 export default function RoomComputersPage() {

@@ -73,9 +73,9 @@ const styles = {
   da_xu_ly: "bg-emerald-100 text-emerald-700",
   khong_sua_duoc: "bg-rose-100 text-rose-700",
   can_thay_the: "bg-amber-100 text-amber-700",
-  thap: "bg-slate-100 text-slate-700",
-  trung_binh: "bg-amber-100 text-amber-700",
-  cao: "bg-rose-100 text-rose-700",
+  low: "bg-slate-100 text-slate-700",
+  normal: "bg-amber-100 text-amber-700",
+  high: "bg-rose-100 text-rose-700",
   unresolved: "bg-rose-100 text-rose-700",
 };
 

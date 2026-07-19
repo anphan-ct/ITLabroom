@@ -7,9 +7,9 @@ namespace App\Enums;
  */
 class Severity
 {
-    const THAP = 'thap';
-    const TRUNG_BINH = 'trung_binh';
-    const CAO = 'cao';
+    const THAP = 'low';
+    const TRUNG_BINH = 'normal';
+    const CAO = 'high';
 
     /**
      * Danh sách tất cả mức độ hợp lệ.

@@ -26,9 +26,9 @@ export const INCIDENT_TYPE_LABELS = Object.fromEntries(
 
 // Mức độ sự cố
 export const SEVERITY_OPTIONS = [
-  { value: "thap", label: "Thấp" },
-  { value: "trung_binh", label: "Trung bình" },
-  { value: "cao", label: "Cao" },
+  { value: "low", label: "Thấp" },
+  { value: "normal", label: "Trung bình" },
+  { value: "high", label: "Cao" },
 ];
 
 export const SEVERITY_LABELS = Object.fromEntries(

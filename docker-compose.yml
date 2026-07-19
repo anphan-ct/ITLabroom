@@ -152,3 +152,4 @@ volumes:
     name: it_lab_room_composer_cache
   it_lab_room_frontend_node_modules:
     name: it_lab_room_frontend_node_modules
+    
