@@ -13,7 +13,6 @@ use App\Http\Controllers\admin\DepartmentController;
 use App\Http\Controllers\admin\IncidentReportController as AdminIncidentReportController;
 use App\Http\Controllers\admin\LoanRequestController as AdminLoanRequestController;
 use App\Http\Controllers\admin\MaintenanceTicketController as AdminMaintenanceTicketController;
-use App\Http\Controllers\admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\admin\RepairLogController as AdminRepairLogController;
 use App\Http\Controllers\admin\ReturnRequestController as AdminReturnRequestController;
 use App\Http\Controllers\admin\RoomBookingController as AdminRoomBookingController;
@@ -30,6 +29,7 @@ use App\Http\Controllers\teacher\AttendanceController as TeacherAttendanceContro
 use App\Http\Controllers\teacher\AuthController as TeacherAuthController;
 use App\Http\Controllers\teacher\ComputerLabScheduleController as TeacherComputerLabScheduleController;
 use App\Http\Controllers\teacher\RoomBookingController as TeacherRoomBookingController;
+use App\Http\Controllers\common\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 // Nhóm API đăng nhập chuẩn RESTful cho admin, sinh viên và giảng viên.
@@ -53,10 +53,12 @@ Route::prefix('auth')->group(function () {
 Route::get('/scan/{qrCode}', [ComputerController::class, 'showByQrCode']);
 Route::middleware('auth:sanctum')->get('/computers/qr/{qrCode}', [ComputerController::class, 'showByQrCode']);
 
-// API thông báo dùng chung cho các tài khoản đã đăng nhập.
+// Nhóm API thông báo dùng chung cho cả admin, teacher, student
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/notifications', [AdminNotificationController::class, 'index']);
-    Route::patch('/notifications/{notification}/read', [AdminNotificationController::class, 'markAsRead']);
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
 });
 
 // Lịch giảng dạy và lịch học được lọc theo tài khoản đăng nhập dành cho giảng viên.

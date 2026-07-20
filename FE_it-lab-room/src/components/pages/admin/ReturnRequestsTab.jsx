@@ -11,12 +11,12 @@ import { Field, SelectInput, TextInput } from "./adminFormControls";
 import { toLocalDatetimeInputValue } from "../../../helpers/date-display.helper";
 
 const STATUS_MAP = {
-  pending: { label: "Chưa trả máy", color: "text-amber-600 bg-amber-50" },
-  confirmed: { label: "Đã trả máy", color: "text-green-600 bg-green-50" },
+  pending: { label: "Chờ duyệt", color: "text-amber-600 bg-amber-50" },
+  confirmed: { label: "Đã xác nhận", color: "text-green-600 bg-green-50" },
 };
 
 const COMPUTER_STATUS_MAP = {
-  active: "Hoạt động",
+  active: "Đang hoạt động",
   broken: "Hỏng",
   maintenance: "Bảo trì",
   borrowed: "Đang mượn",
@@ -122,7 +122,7 @@ function ReturnConfirmationModal({ request, onClose, onSubmit, isSubmitting = fa
                           onChange={(e) => setConditions(prev => ({ ...prev, [c.id]: e.target.value }))}
                           className="rounded border border-slate-200 p-1 text-sm outline-none focus:border-blue-500 bg-white"
                         >
-                          <option value="active">Hoạt động</option>
+                          <option value="active">Đang hoạt động</option>
                           <option value="broken">Hỏng</option>
                           <option value="maintenance">Bảo trì</option>
                         </select>
@@ -537,8 +537,8 @@ export default function ReturnRequestsTab() {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm font-medium text-slate-600 outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
               >
-                <option value="pending">Chưa trả máy</option>
-                <option value="confirmed">Đã trả máy</option>
+                <option value="pending">Chờ duyệt</option>
+                <option value="confirmed">Đã xác nhận</option>
                 <option value="all">Tất cả</option>
               </select>
               <div className="relative">

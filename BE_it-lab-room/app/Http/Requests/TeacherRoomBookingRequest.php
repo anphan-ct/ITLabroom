@@ -8,6 +8,21 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 
 class TeacherRoomBookingRequest extends FormRequest
 {
+    private const LESSON_START_TIMES = [
+        1 => '06:30',
+        2 => '07:20',
+        3 => '08:15',
+        4 => '09:05',
+        5 => '10:00',
+        6 => '10:50',
+        7 => '12:30',
+        8 => '13:20',
+        9 => '14:15',
+        10 => '15:05',
+        11 => '16:00',
+        12 => '16:45',
+    ];
+
     public function authorize(): bool
     {
         return true;
@@ -59,6 +74,32 @@ class TeacherRoomBookingRequest extends FormRequest
             'muc_dich.max' => 'Mục đích không được quá 1000 ký tự.',
             'status.in' => 'Giá trị trạng thái không hợp lệ.',
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        if ($this->isMethod('GET')) {
+            return;
+        }
+
+        $validator->after(function (Validator $validator) {
+            $bookingDate = $this->input('ngay_dat');
+            $lessonStart = (int) $this->input('so_tiet_bat_dau');
+
+            if (! $bookingDate || ! isset(self::LESSON_START_TIMES[$lessonStart])) {
+                return;
+            }
+
+            // Không cho đặt phòng trong ngày hiện tại nếu giờ bắt đầu của tiết đã qua.
+            if ($bookingDate === now()->toDateString() && now()->greaterThanOrEqualTo(
+                now()->copy()->setTimeFromTimeString(self::LESSON_START_TIMES[$lessonStart])
+            )) {
+                $validator->errors()->add(
+                    'so_tiet_bat_dau',
+                    'Tiết bắt đầu đã qua, vui lòng chọn tiết khác hoặc ngày khác.'
+                );
+            }
+        });
     }
 
     protected function failedValidation(Validator $validator): void

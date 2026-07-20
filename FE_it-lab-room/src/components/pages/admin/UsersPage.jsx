@@ -223,7 +223,7 @@ export default function UsersPage() {
   const getDepartmentName = (user) => user.teacher?.department?.department_name || "-";
 
   // Lấy trạng thái hiển thị
-  const getStatusLabel = (user) => (user.status === 1 ? "Hoạt động" : "Tạm khóa");
+  const getStatusLabel = (user) => (user.status === 1 ? "Đang hoạt động" : "Tạm khóa");
 
   const columns = [
     ...(showCodeColumn ? [{ key: "code", title: config.codeTitle, render: (_, user) => getUserCode(user) }] : []),
@@ -337,7 +337,7 @@ export default function UsersPage() {
           className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 outline-none transition hover:bg-slate-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 min-w-[180px]"
         >
           <option value="">Tất cả trạng thái</option>
-          <option value="1">Hoạt động</option>
+          <option value="1">Đang hoạt động</option>
           <option value="0">Tạm khóa</option>
         </select>
       </div>

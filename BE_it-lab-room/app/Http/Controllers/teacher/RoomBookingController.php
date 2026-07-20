@@ -8,11 +8,8 @@ use App\Http\Resources\RoomBookingResource;
 use App\Http\Resources\RoomResource;
 use App\Http\Resources\WeekResource;
 use App\Models\ComputerLabSchedule;
-use App\Models\Notification;
-use App\Models\Role;
 use App\Models\Room;
 use App\Models\RoomBooking;
-use App\Models\User;
 use App\Models\Week;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +17,21 @@ use Throwable;
 
 class RoomBookingController extends Controller
 {
+    private const LESSON_START_TIMES = [
+        1 => '06:30',
+        2 => '07:20',
+        3 => '08:15',
+        4 => '09:05',
+        5 => '10:00',
+        6 => '10:50',
+        7 => '12:30',
+        8 => '13:20',
+        9 => '14:15',
+        10 => '15:05',
+        11 => '16:00',
+        12 => '16:45',
+    ];
+
     public function index(TeacherRoomBookingRequest $request)
     {
         try {
@@ -32,7 +44,7 @@ class RoomBookingController extends Controller
 
             $bookings = RoomBooking::query()
                 ->where('ma_giang_vien', $teacher->id)
-                ->when($data['status'] ?? null, fn ($query, $status) => $query->where('trang_thai_duyet', $status))
+                ->when($data['status'] ?? null, fn($query, $status) => $query->where('trang_thai_duyet', $status))
                 ->with($this->relations())
                 ->orderByDesc('created_at')
                 ->get();
@@ -58,6 +70,17 @@ class RoomBookingController extends Controller
                 'lesson_start' => ['required', 'integer', 'min:1', 'max:12'],
                 'lesson_end' => ['required', 'integer', 'min:1', 'max:12', 'gte:lesson_start'],
             ]);
+
+            if ($this->isPastLessonStart($data['date'], (int) $data['lesson_start'])) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Tiết bắt đầu đã qua, vui lòng chọn tiết khác hoặc ngày khác.',
+                    'error_code' => 422,
+                    'data' => [
+                        'lesson_start' => ['Tiết bắt đầu đã qua, vui lòng chọn tiết khác hoặc ngày khác.'],
+                    ],
+                ], 422);
+            }
 
             $bookingRoomIds = RoomBooking::query()
                 ->whereDate('ngay_dat', $data['date'])
@@ -135,7 +158,7 @@ class RoomBookingController extends Controller
             ], 422);
         }
 
-        return $this->createBooking($request, 'urgent_pending', 'Mượn phòng gấp thành công. Admin sẽ kiểm tra và duyệt sau.');
+        return $this->createBooking($request, 'urgent_pending', 'Mượn phòng gấp thành công. Phòng đã được giữ lịch ngay, admin sẽ duyệt sau.');
     }
 
     private function createBooking(TeacherRoomBookingRequest $request, string $approvalStatus, string $successMessage)
@@ -148,7 +171,7 @@ class RoomBookingController extends Controller
                 return $this->forbiddenResponse();
             }
 
-            $result = DB::transaction(function () use ($data, $teacher, $approvalStatus) {
+            $result = DB::transaction(function () use ($request, $data, $teacher, $approvalStatus) {
                 $room = Room::query()->whereKey($data['ma_phong'])->lockForUpdate()->firstOrFail();
 
                 if (str_contains(mb_strtolower($room->ten_phong ?? ''), 'kho')) {
@@ -163,7 +186,7 @@ class RoomBookingController extends Controller
                     return 'Phòng đã có yêu cầu đặt hoặc lịch sử dụng trùng thời gian.';
                 }
 
-                return RoomBooking::create([
+                $booking = RoomBooking::create([
                     'ma_giang_vien' => $teacher->id,
                     'ma_phong' => $data['ma_phong'],
                     'ngay_dat' => $data['ngay_dat'],
@@ -172,6 +195,21 @@ class RoomBookingController extends Controller
                     'muc_dich' => $data['muc_dich'],
                     'trang_thai_duyet' => $approvalStatus,
                 ]);
+
+                $userName = $request->user()->ho_ten ?? $request->user()->name ?? 'Giảng viên';
+                $roomName = $room->ten_phong ?? $room->ma_phong;
+
+                if ($approvalStatus === 'pending') {
+                    $tieuDe = 'Yêu cầu đặt phòng mới';
+                    $noiDung = "Giảng viên {$userName} đã gửi yêu cầu đặt phòng {$roomName} vào ngày {$data['ngay_dat']}, từ tiết {$data['so_tiet_bat_dau']} đến tiết {$data['so_tiet_ket_thuc']}.";
+                    \App\Services\NotificationService::notifyRole('admin', $tieuDe, $noiDung, \App\Models\Notification::DAT_PHONG_MOI);
+                } else {
+                    $tieuDe = 'Mượn phòng nhanh';
+                    $noiDung = "Giảng viên {$userName} vừa mượn nhanh phòng {$roomName} vào ngày {$data['ngay_dat']}, từ tiết {$data['so_tiet_bat_dau']} đến tiết {$data['so_tiet_ket_thuc']}.";
+                    \App\Services\NotificationService::notifyRole('admin', $tieuDe, $noiDung, \App\Models\Notification::MUON_PHONG_NHANH);
+                }
+
+                return $booking;
             }, 3);
 
             if (is_string($result)) {
@@ -184,7 +222,6 @@ class RoomBookingController extends Controller
             }
 
             $result->load($this->relations());
-            $this->notifyAdminsAboutBooking($result, $teacher->user?->ho_ten, $approvalStatus);
 
             return response()->json([
                 'status' => true,
@@ -197,7 +234,7 @@ class RoomBookingController extends Controller
         }
     }
 
-    public function cancel($id, Request $request)
+    public function cancel(int $id, Request $request)
     {
         try {
             $teacher = $request->user()?->teacher;
@@ -213,7 +250,7 @@ class RoomBookingController extends Controller
                 ->firstOrFail();
 
             // Chỉ cho giảng viên hủy yêu cầu còn chờ duyệt; yêu cầu đã được admin xử lý phải giữ nguyên lịch sử.
-            if ($booking->trang_thai_duyet !== 'pending') {
+            if (! in_array($booking->trang_thai_duyet, ['pending', 'urgent_pending'], true)) {
                 return response()->json([
                     'status' => false,
                     'message' => 'Chỉ có thể hủy yêu cầu đang chờ duyệt',
@@ -255,50 +292,22 @@ class RoomBookingController extends Controller
             ->exists();
     }
 
-    private function notifyAdminsAboutBooking(RoomBooking $booking, ?string $teacherName, string $approvalStatus): void
+    private function isPastLessonStart(string $date, int $lessonStart): bool
     {
-        $adminRoleId = Role::query()
-            ->where('ten_vai_tro', 'admin')
-            ->value('id');
-
-        if (! $adminRoleId) {
-            return;
+        if ($date !== now()->toDateString() || ! isset(self::LESSON_START_TIMES[$lessonStart])) {
+            return false;
         }
 
-        $adminIds = User::query()
-            ->where('ma_vai_tro', $adminRoleId)
-            ->pluck('id');
-
-        if ($adminIds->isEmpty()) {
-            return;
-        }
-
-        $roomCode = $booking->room?->ma_phong ?? 'không xác định';
-        $lessonRange = "tiết {$booking->tiet_bat_dau} - {$booking->tiet_ket_thuc}";
-        $teacherDisplayName = $teacherName ?: 'Giảng viên';
-        $isQuickBooking = $approvalStatus === 'urgent_pending';
-
-        $notifications = $adminIds->map(fn ($adminId) => [
-            'ma_nguoi_dung' => $adminId,
-            'tieu_de' => $isQuickBooking ? 'Mượn phòng máy gấp' : 'Yêu cầu đăng ký phòng mới',
-            'noi_dung' => $isQuickBooking
-                ? "{$teacherDisplayName} đã mượn gấp phòng {$roomCode} cho {$lessonRange}. Vui lòng kiểm tra và duyệt sau."
-                : "{$teacherDisplayName} vừa gửi yêu cầu sử dụng phòng {$roomCode} cho {$lessonRange}.",
-            'loai_thong_bao' => 'booking',
-            'da_doc' => false,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ])->all();
-
-        // Ghi thông báo cho từng admin để dropdown thông báo lấy theo tài khoản đăng nhập.
-        Notification::query()->insert($notifications);
+        // Mốc tiết học: mỗi tiết 45 phút, có giải lao ngắn; tiết 12 kết thúc lúc 17:30.
+        return now()->greaterThanOrEqualTo(
+            now()->copy()->setTimeFromTimeString(self::LESSON_START_TIMES[$lessonStart])
+        );
     }
 
     private function relations(): array
     {
         return [
             'room:id,ma_phong,ten_phong',
-            'teacher.user:id,ho_ten',
         ];
     }
 

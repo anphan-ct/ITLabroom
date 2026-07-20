@@ -42,6 +42,7 @@ import StudentSchedulePage from "./components/pages/student/StudentSchedulePage.
 import StudentIncidentPage from "./components/pages/student/StudentIncidentPage.jsx";
 import StudentAttendancePage from "./components/pages/student/StudentAttendancePage.jsx";
 import StudentAttendanceDetailPage from "./components/pages/student/StudentAttendanceDetailPage.jsx";
+import NotificationsPage from "./components/pages/common/NotificationsPage.jsx";
 export default function App() {
   return (
     <Routes>
@@ -114,6 +115,7 @@ export default function App() {
       <Route path="/admin/course-sections/:courseSectionId/students" element={<ProtectedRoute role="admin"><CourseSectionStudentsPage /></ProtectedRoute>} />
       <Route path="/admin/repair-logs" element={<ProtectedRoute role="admin"><RepairLogsPage /></ProtectedRoute>} />
       <Route path="/admin/computer-transfers" element={<ProtectedRoute role="admin"><ComputerTransfersPage /></ProtectedRoute>} />
+      <Route path="/admin/notifications" element={<ProtectedRoute role="admin"><NotificationsPage role="admin" /></ProtectedRoute>} />
       <Route path="/teacher" element={<ProtectedRoute role="teacher"><Navigate to="/teacher/schedules" replace /></ProtectedRoute>} />
       <Route path="/teacher/schedules" element={<ProtectedRoute role="teacher"><TeacherSchedulePage /></ProtectedRoute>} />
       <Route path="/teacher/attendance" element={<ProtectedRoute role="teacher"><AttendancePage /></ProtectedRoute>} />
@@ -133,6 +135,7 @@ export default function App() {
         }
       />
       <Route path="/teacher/bookings" element={<ProtectedRoute role="teacher"><RoomBookingPage /></ProtectedRoute>} />
+      <Route path="/teacher/notifications" element={<ProtectedRoute role="teacher"><NotificationsPage role="teacher" /></ProtectedRoute>} />
 
       <Route path="/student" element={<ProtectedRoute role="student"><Navigate to="/student/schedules" replace /></ProtectedRoute>} />
       <Route path="/student/schedules" element={<ProtectedRoute role="student"><StudentSchedulePage /></ProtectedRoute>} />
@@ -142,6 +145,7 @@ export default function App() {
       <Route path="/student/attendance/history" element={<ProtectedRoute role="student"><Navigate to="/student/attendance" replace /></ProtectedRoute>} />
       <Route path="/student/attendance/history/:classCode" element={<ProtectedRoute role="student"><Navigate to="/student/attendance" replace /></ProtectedRoute>} />
       <Route path="/student/attendance/:scheduleId" element={<ProtectedRoute role="student"><StudentAttendanceDetailPage /></ProtectedRoute>} />
+      <Route path="/student/notifications" element={<ProtectedRoute role="student"><NotificationsPage role="student" /></ProtectedRoute>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

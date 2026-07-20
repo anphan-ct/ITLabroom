@@ -8,9 +8,9 @@ import { deleteRoomFromApi, getRoomsFromApi } from "../../../services/room.servi
 
 function getRoomStatus(status) {
   const statusLabels = {
-    active: "Hoạt động",
+    active: "Đang hoạt động",
     maintenance: "Bảo trì",
-    inactive: "Ngừng dùng",
+    inactive: "Đã kết thúc",
   };
 
   return statusLabels[status] || status;

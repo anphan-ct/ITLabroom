@@ -21,14 +21,14 @@ const STATUS_MAP = {
 };
 
 const DISPLAY_STATUS_MAP = {
-  "Chưa chuyển máy": { label: "Chưa cấp máy", color: "text-amber-600 bg-amber-50" },
-  "Chưa trả máy": { label: "Đã cấp máy", color: "text-blue-600 bg-blue-50" },
+  "Chưa chuyển máy": { label: "Chưa chuyển máy", color: "text-amber-600 bg-amber-50" },
+  "Chưa trả máy": { label: "Đang mượn", color: "text-blue-600 bg-blue-50" },
   "Đã trả máy": { label: "Đã trả", color: "text-green-600 bg-green-50" },
 };
 
 const COMPUTER_STATUS_MAP = {
-  active: "Hoạt động",
-  broken: "Hư hỏng",
+  active: "Đang hoạt động",
+  broken: "Hỏng",
   maintenance: "Bảo trì",
   borrowed: "Đang mượn",
 };
@@ -172,7 +172,7 @@ function AllocationModal({ request, rooms, onClose, onSubmit, isSubmitting = fal
                           onChange={(e) => setConditions(prev => ({ ...prev, [c.id]: e.target.value }))}
                           className="rounded border border-slate-200 p-1 text-sm outline-none focus:border-blue-500 bg-white"
                         >
-                          <option value="active">Hoạt động</option>
+                          <option value="active">Đang hoạt động</option>
                           <option value="broken">Hỏng</option>
                           <option value="maintenance">Bảo trì</option>
                         </select>
@@ -366,7 +366,8 @@ export default function LoanRequestsTab() {
         setRooms(roomRes.data || []);
       }
       if (deptRes.status) {
-        setDepartments(deptRes.data || []);
+        // Ẩn CNTT khỏi dropdown phiếu mượn
+        setDepartments((deptRes.data || []).filter((dep) => dep.department_code !== "CNTT"));
       }
     } catch (error) {
       setPageError("Lỗi khi tải dữ liệu.");

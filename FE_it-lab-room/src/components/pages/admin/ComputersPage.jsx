@@ -12,7 +12,7 @@ import { getRoomsFromApi } from "../../../services/room.service";
 
 function mapComputer(computer) {
   const statusLabels = {
-    active: "Hoạt động",
+    active: "Đang hoạt động",
     broken: "Hỏng",
     maintenance: "Bảo trì",
     borrowed: "Đang mượn",

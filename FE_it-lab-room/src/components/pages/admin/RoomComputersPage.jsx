@@ -7,7 +7,7 @@ import SectionCard from "../../common/SectionCard";
 import { getRoomComputersFromApi } from "../../../services/room.service";
 
 const statusLabels = {
-  active: "Hoạt động",
+  active: "Đang hoạt động",
   broken: "Hỏng",
   maintenance: "Bảo trì",
 };

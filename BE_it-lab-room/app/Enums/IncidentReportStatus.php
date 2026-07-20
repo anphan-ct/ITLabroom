@@ -8,7 +8,7 @@ namespace App\Enums;
 class IncidentReportStatus
 {
     const OPEN = 'open';
-    const PROCESSING = 'processing';
+    const PROCESSING = 'in_progress';
     const RESOLVED = 'resolved';
     const REJECTED = 'rejected';
 

@@ -12,7 +12,7 @@ import {
 import { getRoomsFromApi } from "../../../services/room.service";
 
 const statuses = [
-  { label: "Hoạt động", value: "active" },
+  { label: "Đang hoạt động", value: "active" },
   { label: "Hỏng", value: "broken" },
   { label: "Bảo trì", value: "maintenance" },
 ];

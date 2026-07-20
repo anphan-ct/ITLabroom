@@ -1,23 +1,66 @@
-import {
-  INCIDENT_STATUS_LABELS,
-  INCIDENT_TYPE_LABELS,
-  SEVERITY_LABELS,
-  REPAIR_RESULT_LABELS,
-  TICKET_STATUS_LABELS,
-} from "../../constants/incident.constant";
-
-// Map tất cả enum key → label tiếng Việt
 const enumLabels = {
-  ...INCIDENT_STATUS_LABELS,
-  ...INCIDENT_TYPE_LABELS,
-  ...SEVERITY_LABELS,
-  ...REPAIR_RESULT_LABELS,
-  ...TICKET_STATUS_LABELS,
+  active: "Đang hoạt động",
+  borrowed: "Đang mượn",
+  returned: "Đã trả",
+  maintenance: "Bảo trì",
+  pending: "Chờ duyệt",
+  approved: "Đã duyệt",
+  rejected: "Từ chối",
+  open: "Đang mở",
+  closed: "Đã khắc phục",
+  in_progress: "Đang sửa chữa",
+  completed: "Hoàn thành",
+  inactive: "Đã kết thúc",
+  confirmed: "Đã xác nhận",
+  high: "Cao",
+  normal: "Bình thường",
+  low: "Thấp",
+  "đang mượn": "Đang mượn",
+  "đã trả": "Đã trả",
+  "đã duyệt": "Đã duyệt",
+  "từ chối": "Từ chối",
+  "chờ duyệt": "Chờ duyệt",
+  "đang mở": "Đang mở",
+  "đã khắc phục": "Đã khắc phục",
+  "đang sửa chữa": "Đang sửa chữa",
+  "hoàn thành": "Hoàn thành",
+  "đã kết thúc": "Đã kết thúc",
+  "đang hoạt động": "Đang hoạt động",
+  "bảo trì": "Bảo trì",
+  resolved: "Đã khắc phục",
+  "hoạt động": "Đang hoạt động",
+  "trung bình": "Bình thường",
+  "đã hoàn tất": "Hoàn thành",
+  "chưa trả máy": "Đang mượn",
+  "đã cấp máy": "Đang mượn",
+  "đã trả máy": "Đã trả",
 };
+
+function normalizeStatus(value) {
+  if (value === null || value === undefined) {
+    return "";
+  }
+
+  return String(value).trim().toLowerCase();
+}
+
+function translateStatus(value) {
+  if (value === null || value === undefined) {
+    return "Chưa rõ";
+  }
+
+  const rawValue = String(value).trim();
+  const statusKey = rawValue.toLowerCase();
+
+  if (!statusKey) {
+    return "Chưa rõ";
+  }
+
+  return enumLabels[statusKey] || String(value);
+}
 
 const styles = {
   // Trạng thái chung (tiếng Việt legacy)
-  "Hoạt động": "bg-emerald-100 text-emerald-700",
   "Sẵn sàng": "bg-blue-100 text-blue-700",
   "Đang sử dụng": "bg-blue-100 text-blue-700",
   "Bảo trì": "bg-amber-100 text-amber-700",
@@ -38,7 +81,6 @@ const styles = {
   "Đã hủy": "bg-slate-200 text-slate-700",
   "Từ chối": "bg-rose-100 text-rose-700",
   "Thấp": "bg-slate-100 text-slate-700",
-  "Trung bình": "bg-amber-100 text-amber-700",
   "Cao": "bg-rose-100 text-rose-700",
   "Tạm khóa": "bg-gray-200 text-gray-700",
   "Có mặt": "bg-emerald-100 text-emerald-700",
@@ -58,11 +100,15 @@ const styles = {
   "Tạm dừng": "bg-amber-100 text-amber-700",
   "Đang dùng": "bg-emerald-100 text-emerald-700",
   "Ngừng dùng": "bg-slate-200 text-slate-700",
+  "Đang hoạt động": "bg-emerald-100 text-emerald-700",
+  "Đã kết thúc": "bg-slate-200 text-slate-700",
+  "Đã khắc phục": "bg-emerald-100 text-emerald-700",
+  "Đang sửa chữa": "bg-blue-100 text-blue-700",
+  "Bình thường": "bg-amber-100 text-amber-700",
 
   // Trạng thái enum tiếng Anh (module sự cố & bảo trì)
   open: "bg-amber-100 text-amber-700",
   confirmed: "bg-blue-100 text-blue-700",
-  processing: "bg-blue-100 text-blue-700",
   resolved: "bg-emerald-100 text-emerald-700",
   rejected: "bg-rose-100 text-rose-700",
   pending: "bg-amber-100 text-amber-700",
@@ -81,10 +127,12 @@ const styles = {
 
 export default function StatusBadge({ value }) {
   // Hiển thị label tiếng Việt nếu value là key tiếng Anh
-  const displayLabel = enumLabels[value] || value;
+  const statusKey = normalizeStatus(value);
+  const displayLabel = translateStatus(value);
+  const styleKey = styles[statusKey] ? statusKey : displayLabel;
 
   return (
-    <span className={`inline-flex min-w-[86px] justify-center whitespace-nowrap rounded-full border border-current/10 px-3 py-1 text-xs font-semibold ${styles[value] || "bg-slate-100 text-slate-700"}`}>
+    <span className={`inline-flex min-w-[86px] justify-center whitespace-nowrap rounded-full border border-current/10 px-3 py-1 text-xs font-semibold ${styles[styleKey] || "bg-slate-100 text-slate-700"}`}>
       {displayLabel}
     </span>
   );

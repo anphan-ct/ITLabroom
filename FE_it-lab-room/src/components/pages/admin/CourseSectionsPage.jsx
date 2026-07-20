@@ -10,7 +10,7 @@ import {
 } from "../../../services/courseSection.service";
 
 const statusLabels = {
-  active: "Hoạt động",
+  active: "Đang hoạt động",
   paused: "Tạm dừng",
   completed: "Hoàn thành",
 };

@@ -5,12 +5,13 @@ import AppShell from "../../common/AppShell";
 import SectionCard from "../../common/SectionCard";
 import DataTable from "../../common/DataTable";
 import Pagination from "../../common/Pagination";
+import StatusBadge from "../../common/StatusBadge";
 
 import { formatDateDisplay } from "../../../helpers/date-display.helper";
 import { formatCurrencyVND } from "../../../helpers/currency-display.helper";
 import { getMaintenanceTickets, updateMaintenanceTicket } from "../../../services/maintenanceTicket.service";
 import { getUsersFromApi, getRolesFromApi } from "../../../services/user.service";
-import { MAINTENANCE_TYPE_LABELS } from "../../../constants/incident.constant";
+import { MAINTENANCE_TYPE_LABELS, TICKET_STATUS_LABELS } from "../../../constants/incident.constant";
 import MaintenanceTicketUpdateModal from "./MaintenanceTicketUpdateModal";
 
 export default function MaintenanceTicketsPage() {
@@ -213,7 +214,11 @@ export default function MaintenanceTicketsPage() {
               { key: "ngay_ket_thuc", title: "Kết thúc", render: formatDateDisplay },
               { key: "cach_xu_ly", title: "Cách xử lý" },
               { key: "chi_phi", title: "Chi phí", render: (value) => formatCurrencyVND(value) },
-              { key: "trang_thai", title: "Trạng thái", isStatus: true },
+              {
+                key: "trang_thai",
+                title: "Trạng thái",
+                render: (value) => <StatusBadge value={TICKET_STATUS_LABELS[value] || value} />,
+              },
               {
                 key: "actions",
                 title: "Thao tác",

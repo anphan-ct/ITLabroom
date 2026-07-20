@@ -23,7 +23,7 @@ const initialForm = {
 };
 
 const statusOptions = [
-  { value: "active", label: "Hoạt động" },
+  { value: "active", label: "Đang hoạt động" },
   { value: "paused", label: "Tạm dừng" },
   { value: "completed", label: "Hoàn thành" },
 ];

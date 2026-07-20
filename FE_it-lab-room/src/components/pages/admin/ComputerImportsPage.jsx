@@ -7,9 +7,18 @@ import { Field, SelectInput, TextInput } from "./adminFormControls";
 import { createComputerImport, generateComputerImportCode, getComputerImports } from "../../../services/computerImport.service";
 import { getRoomsFromApi } from "../../../services/room.service";
 
+function getTodayDateInputValue() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
 const defaultForm = {
   ma_phieu_nhap: "",
-  ngay_nhap: "2026-05-30",
+  ngay_nhap: getTodayDateInputValue(),
   so_luong: "1",
   ma_phong: "",
   nha_cung_cap: "",

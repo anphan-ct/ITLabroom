@@ -11,15 +11,15 @@ import {
 
 const statusTabs = [
   { key: "", label: "Tất cả" },
-  { key: "active", label: "Đang diễn ra" },
+  { key: "active", label: "Đang hoạt động" },
   { key: "upcoming", label: "Sắp diễn ra" },
-  { key: "completed", label: "Đã kết thúc" },
+  { key: "completed", label: "Hoàn thành" },
 ];
 
 const statusLabels = {
-  active: "Đang diễn ra",
+  active: "Đang hoạt động",
   upcoming: "Sắp diễn ra",
-  completed: "Đã kết thúc",
+  completed: "Hoàn thành",
 };
 
 function formatDate(value) {

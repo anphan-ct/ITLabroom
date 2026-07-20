@@ -4,8 +4,8 @@
 
 // Trạng thái báo cáo sự cố
 export const INCIDENT_STATUS_LABELS = {
-  open: "Chờ duyệt",
-  processing: "Đang sửa chữa",
+  open: "Đang mở",
+  in_progress: "Đang sửa chữa",
   resolved: "Đã khắc phục",
   rejected: "Từ chối",
 };
@@ -26,9 +26,9 @@ export const INCIDENT_TYPE_LABELS = Object.fromEntries(
 
 // Mức độ sự cố
 export const SEVERITY_OPTIONS = [
-  { value: "thap", label: "Thấp" },
-  { value: "trung_binh", label: "Trung bình" },
-  { value: "cao", label: "Cao" },
+  { value: "low", label: "Thấp" },
+  { value: "normal", label: "Bình thường" },
+  { value: "high", label: "Cao" },
 ];
 
 export const SEVERITY_LABELS = Object.fromEntries(
@@ -67,7 +67,7 @@ export const MAINTENANCE_TYPE_LABELS = Object.fromEntries(
 // Map hành động admin được phép theo trạng thái báo cáo sự cố (state machine)
 export const STATUS_ACTIONS_MAP = {
   open: ["confirm", "reject"],
-  processing: [],
+  in_progress: [],
   resolved: [],
   rejected: [],
 };

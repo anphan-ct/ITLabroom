@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AdminRoomBookingRequest;
 use App\Http\Resources\RoomBookingResource;
 use App\Models\ComputerLabSchedule;
-use App\Models\Notification;
 use App\Models\Room;
 use App\Models\RoomBooking;
 use Illuminate\Support\Facades\DB;
@@ -24,13 +23,13 @@ class RoomBookingController extends Controller
                 ->with($this->relations())
                 ->when(
                     $data['status'] ?? null,
-                    fn ($query, $status) => $query->where('trang_thai_duyet', $status)
+                    fn($query, $status) => $query->where('trang_thai_duyet', $status)
                 )
-                ->when($keyword, fn ($query) => $query->where(function ($subQuery) use ($keyword) {
+                ->when($keyword, fn($query) => $query->where(function ($subQuery) use ($keyword) {
                     $subQuery->where('muc_dich', 'like', "%{$keyword}%")
-                        ->orWhereHas('room', fn ($roomQuery) => $roomQuery
+                        ->orWhereHas('room', fn($roomQuery) => $roomQuery
                             ->where('ma_phong', 'like', "%{$keyword}%"))
-                        ->orWhereHas('teacher.user', fn ($userQuery) => $userQuery
+                        ->orWhereHas('teacher.user', fn($userQuery) => $userQuery
                             ->where('ho_ten', 'like', "%{$keyword}%"));
                 }))
                 ->orderByRaw("CASE WHEN trang_thai_duyet IN ('pending', 'urgent_pending') THEN 0 ELSE 1 END")
@@ -67,6 +66,8 @@ class RoomBookingController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
+                $booking->load(['room', 'teacher']);
+
                 if (! in_array($booking->trang_thai_duyet, ['pending', 'urgent_pending'], true)) {
                     return 'Yêu cầu này đã được xử lý trước đó.';
                 }
@@ -75,6 +76,11 @@ class RoomBookingController extends Controller
                     $booking->update([
                         'trang_thai_duyet' => 'rejected',
                     ]);
+
+                    $roomName = $booking->room->ten_phong ?? $booking->room->ma_phong;
+                    $ngayDat = $booking->ngay_dat->format('d/m/Y');
+                    $noiDung = "Yêu cầu đặt phòng {$roomName} vào ngày {$ngayDat} (tiết {$booking->tiet_bat_dau}-{$booking->tiet_ket_thuc}) đã bị từ chối.";
+                    \App\Services\NotificationService::notifyUser($booking->teacher->ma_nguoi_dung, "Yêu cầu đặt phòng bị từ chối", $noiDung, \App\Models\Notification::DAT_PHONG_TU_CHOI);
 
                     return $booking;
                 }
@@ -117,6 +123,11 @@ class RoomBookingController extends Controller
                     'trang_thai_duyet' => 'approved',
                 ]);
 
+                $roomName = $booking->room->ten_phong ?? $booking->room->ma_phong;
+                $ngayDat = $booking->ngay_dat->format('d/m/Y');
+                $noiDung = "Yêu cầu đặt phòng {$roomName} vào ngày {$ngayDat} (tiết {$booking->tiet_bat_dau}-{$booking->tiet_ket_thuc}) đã được duyệt.";
+                \App\Services\NotificationService::notifyUser($booking->teacher->ma_nguoi_dung, "Yêu cầu đặt phòng đã được duyệt", $noiDung, \App\Models\Notification::DAT_PHONG_DUYET);
+
                 return $booking;
             }, 3);
 
@@ -130,7 +141,6 @@ class RoomBookingController extends Controller
             }
 
             $result->load($this->relations());
-            $this->notifyTeacherAboutApproval($result, $data['approval_status']);
 
             return response()->json([
                 'status' => true,
@@ -152,28 +162,6 @@ class RoomBookingController extends Controller
             'teacher.user:id,ho_ten',
             'room:id,ma_phong,ten_phong',
         ];
-    }
-
-    private function notifyTeacherAboutApproval(RoomBooking $booking, string $approvalStatus): void
-    {
-        $teacherUserId = $booking->teacher?->ma_nguoi_dung;
-
-        if (! $teacherUserId || $approvalStatus !== 'approved') {
-            return;
-        }
-
-        $roomCode = $booking->room?->ma_phong ?? 'không xác định';
-        $date = $booking->ngay_dat?->format('d/m/Y') ?? '';
-        $lessonRange = "tiết {$booking->tiet_bat_dau} - {$booking->tiet_ket_thuc}";
-
-        // Gửi thông báo cho giảng viên sau khi admin xác nhận yêu cầu đặt phòng.
-        Notification::query()->create([
-            'ma_nguoi_dung' => $teacherUserId,
-            'tieu_de' => 'Đăng ký phòng đã được duyệt',
-            'noi_dung' => "Yêu cầu sử dụng phòng {$roomCode} ngày {$date}, {$lessonRange} đã được admin duyệt.",
-            'loai_thong_bao' => 'success',
-            'da_doc' => false,
-        ]);
     }
 
     private function serverErrorResponse()

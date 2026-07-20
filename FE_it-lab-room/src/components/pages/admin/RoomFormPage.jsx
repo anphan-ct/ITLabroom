@@ -6,9 +6,9 @@ import SectionCard from "../../common/SectionCard";
 import { createRoomFromApi, getRoomFromApi, updateRoomFromApi } from "../../../services/room.service";
 
 const statuses = [
-  { label: "Hoạt động", value: "active" },
+  { label: "Đang hoạt động", value: "active" },
   { label: "Bảo trì", value: "maintenance" },
-  { label: "Ngừng dùng", value: "inactive" },
+  { label: "Đã kết thúc", value: "inactive" },
 ];
 
 const initialForm = {

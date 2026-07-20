@@ -7,9 +7,9 @@ import SectionCard from "../../common/SectionCard";
 import { getAcademicYearFromApi } from "../../../services/academicYear.service";
 
 const statusLabels = {
-  active: "Đang diễn ra",
+  active: "Đang hoạt động",
   upcoming: "Sắp diễn ra",
-  completed: "Đã kết thúc",
+  completed: "Hoàn thành",
 };
 
 function formatDate(value) {

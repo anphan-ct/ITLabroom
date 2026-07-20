@@ -20,8 +20,8 @@ const defaultForm = {
 };
 
 const statusLabels = {
-  active: "Đang học",
-  inactive: "Ngừng học",
+  active: "Đang hoạt động",
+  inactive: "Đã kết thúc",
 };
 
 function mapEnrollment(item) {

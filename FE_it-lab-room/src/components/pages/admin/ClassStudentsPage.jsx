@@ -18,7 +18,7 @@ const defaultForm = {
 
 function mapStudent(student) {
   const statusLabels = {
-    active: "Hoạt động",
+    active: "Đang hoạt động",
     inactive: "Tạm khóa",
   };
 

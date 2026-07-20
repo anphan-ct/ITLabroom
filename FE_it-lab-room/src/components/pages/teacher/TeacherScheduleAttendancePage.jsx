@@ -24,7 +24,6 @@ import {
 const statusLabels = {
   present: "Có mặt",
   absent: "Vắng mặt",
-  absent: "Chưa điểm danh",
 };
 
 const attendanceWindowStyles = {
@@ -47,7 +46,7 @@ function mapAttendanceStudent(item) {
     classCode: item.student?.class_code || "-",
     checkedInTime: item.checked_in_time || "-",
     attendanceStatus: item.attendance_status || "absent",
-    status: statusLabels[item.attendance_status] || item.attendance_status || "Chưa điểm danh",
+    status: statusLabels[item.attendance_status] || item.attendance_status || "Vắng mặt",
   };
 }
 
@@ -138,7 +137,7 @@ export default function TeacherScheduleAttendancePage() {
       const response = await updateTeacherAttendanceStatusFromApi(scheduleId, nextStatus);
       setSchedule(response.data?.schedule || schedule);
       setAttendanceWindow(response.data?.attendance_window || attendanceWindow);
-      setSuccessMessage(nextStatus === "open" ? "Đã mở điểm danh." : "Đã đóng điểm danh.");
+      setSuccessMessage(nextStatus === "open" ? "Đang mở" : "Đã khắc phục");
     } catch (apiError) {
       setError(apiError?.payload?.message || apiError.message || "Không thể cập nhật trạng thái điểm danh.");
     } finally {
@@ -329,7 +328,7 @@ export default function TeacherScheduleAttendancePage() {
             <div className="flex items-center gap-3">
               <Clock3 className="text-amber-700" size={20} />
               <div>
-                <p className="text-xs font-semibold uppercase text-slate-500">Chưa điểm danh</p>
+                <p className="text-xs font-semibold uppercase text-slate-500">Vắng mặt</p>
                 <p className="text-xl font-bold text-slate-900">{summary.absent_students}</p>
               </div>
             </div>
