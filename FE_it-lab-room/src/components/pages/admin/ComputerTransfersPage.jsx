@@ -75,9 +75,16 @@ export default function ComputerTransfersPage() {
   // State form và trạng thái submit
   const [form, setForm] = useState(defaultForm);
   const [formError, setFormError] = useState("");
+  const [formSuccess, setFormSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchKeyword, setSearchKeyword] = useState("");
   const [capacityWarning, setCapacityWarning] = useState(null);
+
+  useEffect(() => {
+    if (!formSuccess) return;
+    const timer = setTimeout(() => setFormSuccess(""), 5000);
+    return () => clearTimeout(timer);
+  }, [formSuccess]);
 
   // Load dữ liệu ban đầu từ API khi component mount
   useEffect(() => {
@@ -164,6 +171,7 @@ export default function ComputerTransfersPage() {
   const submit = async (event) => {
     event.preventDefault();
     setFormError("");
+    setFormSuccess("");
 
     // Validate phía client: phải chọn ít nhất 1 máy
     if (form.may_tinh_ids.length === 0) {
@@ -224,6 +232,7 @@ export default function ComputerTransfersPage() {
       // Reset toàn bộ form về mặc định
       setForm({ ...defaultForm });
       setFormError("");
+      setFormSuccess("Điều chuyển máy thành công!");
     } catch (apiError) {
       // Hiển thị thông báo lỗi từ API
       setFormError(getApiErrorMessage(apiError));
@@ -237,6 +246,7 @@ export default function ComputerTransfersPage() {
     setCapacityWarning(null);
     setIsSubmitting(true);
     setFormError("");
+    setFormSuccess("");
 
     try {
       const response = await transferComputer({
@@ -265,6 +275,7 @@ export default function ComputerTransfersPage() {
 
       setForm({ ...defaultForm });
       setFormError("");
+      setFormSuccess("Điều chuyển máy thành công!");
     } catch (apiError) {
       setFormError(getApiErrorMessage(apiError));
     } finally {
@@ -439,6 +450,13 @@ export default function ComputerTransfersPage() {
             {formError && (
               <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
                 {formError}
+              </div>
+            )}
+
+            {/* Hiển thị thông báo thành công, tự ẩn sau 5 giây */}
+            {formSuccess && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
+                {formSuccess}
               </div>
             )}
 
