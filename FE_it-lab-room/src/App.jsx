@@ -17,6 +17,7 @@ import ComputerCreatePage from "./components/pages/admin/ComputerCreatePage.jsx"
 import MaintenancePage from "./components/pages/admin/MaintenancePage.jsx";
 import MaintenanceTicketsPage from "./components/pages/admin/MaintenanceTicketsPage.jsx";
 import SchedulesPage from "./components/pages/admin/SchedulesPage.jsx";
+import ScheduleImportPage from "./components/pages/admin/ScheduleImportPage.jsx";
 import ScheduleFormPage from "./components/pages/admin/ScheduleFormPage.jsx";
 import LoanRequestsTab from "./components/pages/admin/LoanRequestsTab.jsx";
 import ReturnRequestsTab from "./components/pages/admin/ReturnRequestsTab.jsx";
@@ -81,6 +82,7 @@ export default function App() {
       <Route path="/admin/maintenance" element={<ProtectedRoute role="admin"><MaintenancePage /></ProtectedRoute>} />
       <Route path="/admin/maintenance-tickets" element={<ProtectedRoute role="admin"><MaintenanceTicketsPage /></ProtectedRoute>} />
       <Route path="/admin/schedules" element={<ProtectedRoute role="admin"><SchedulesPage /></ProtectedRoute>} />
+      <Route path="/admin/schedules/import" element={<ProtectedRoute role="admin"><ScheduleImportPage /></ProtectedRoute>} />
       <Route path="/admin/schedules/create" element={<ProtectedRoute role="admin"><ScheduleFormPage /></ProtectedRoute>} />
       <Route path="/admin/schedules/:scheduleId/edit" element={<ProtectedRoute role="admin"><ScheduleFormPage /></ProtectedRoute>} />
       <Route path="/admin/computer-imports" element={<ProtectedRoute role="admin"><ComputerImportsPage /></ProtectedRoute>} />
